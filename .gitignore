@@ -1,0 +1,5 @@
+*.exe
+*.o
+.tmp_tests/
+test_data/
+data/query_logs.csv
