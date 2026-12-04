@@ -48,7 +48,12 @@ static int parse_server(const char *text, struct sockaddr_in *sa)
     memset(sa, 0, sizeof(*sa));
     sa->sin_family = AF_INET;
     sa->sin_port = htons((unsigned short)port);
-    return inet_pton(AF_INET, host, &sa->sin_addr) == 1;
+    {
+        unsigned long addr = inet_addr(host);
+        if (addr == INADDR_NONE) return 0;
+        sa->sin_addr.s_addr = addr;
+    }
+    return 1;
 }
 
 int dns_engine_set_server(const char *server)

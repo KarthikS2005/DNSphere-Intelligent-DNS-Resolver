@@ -2,6 +2,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifdef _WIN32
+#include <winerror.h>
+#endif
+
 typedef struct { PThreadFn fn; void *arg; } Tramp;
 
 #ifdef _WIN32
@@ -13,7 +17,7 @@ static DWORD WINAPI tramp_proc(LPVOID p)
     return 0;
 }
 
-uint64_t platform_tick_ms(void) { return (uint64_t)GetTickCount64(); }
+uint64_t platform_tick_ms(void) { return (uint64_t)GetTickCount(); }
 
 double platform_now_ms(void)
 {
@@ -25,7 +29,22 @@ double platform_now_ms(void)
 }
 
 void platform_sleep_ms(unsigned ms) { Sleep(ms); }
-int  platform_localtime(time_t t, struct tm *out) { return localtime_s(out, &t) == 0; }
+int platform_localtime(time_t t, struct tm *out)
+{
+    static CRITICAL_SECTION lock;
+    static volatile LONG lock_ready = 0;
+    struct tm *converted;
+    if (InterlockedCompareExchange(&lock_ready, 1, 0) == 0) {
+        InitializeCriticalSection(&lock);
+        lock_ready = 2;
+    }
+    while (lock_ready == 1) Sleep(0);
+    EnterCriticalSection(&lock);
+    converted = localtime(&t);
+    if (converted) memcpy(out, converted, sizeof(*out));
+    LeaveCriticalSection(&lock);
+    return converted != NULL;
+}
 
 int  plat_net_init(void) { WSADATA w; return WSAStartup(MAKEWORD(2, 2), &w) == 0; }
 void plat_net_cleanup(void) { WSACleanup(); }
