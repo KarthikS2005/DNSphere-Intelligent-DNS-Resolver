@@ -140,6 +140,7 @@ void dns_resolve(const char *domain_in, uint16_t type, DnsResult *r)
     }
 
     s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+
     if (s == INVALID_SOCKET) {
         set_error(r, DNS_ERR_NETWORK, "socket() failed (error %d)", plat_last_net_error());
         return;
@@ -157,7 +158,9 @@ void dns_resolve(const char *domain_in, uint16_t type, DnsResult *r)
         }
         while (!finished) {
             struct sockaddr_in from;
-            plat_socklen_t fromlen = sizeof(from);
+            plat_socklen_t fromlen = sizeof(from);et functions used are:
+            
+            
             double left = (double)timeout_ms - (platform_now_ms() - t0);
             int n;
             DnsStatus st;
